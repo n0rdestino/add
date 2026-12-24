@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cwchar>
+#include <cstring>
 
 // ---------------------------------------------------------------- IDs
 enum {
@@ -475,6 +476,36 @@ static void DeleteGlob(const std::wstring& dir, const std::wstring& pattern) {
 
 static void Status(const std::wstring& s) { SetText(IDC_STATUS, s); UpdateWindow(Ctrl(IDC_STATUS)); }
 
+// le atalhos.txt (um nome de atalho por linha), ignorando linhas vazias
+static std::vector<std::string> ReadShortcutList(const std::wstring& path) {
+    std::vector<std::string> out;
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) return out;
+    std::string data;
+    char buf[4096]; DWORD rd = 0;
+    while (ReadFile(h, buf, sizeof(buf), &rd, NULL) && rd > 0) data.append(buf, rd);
+    CloseHandle(h);
+    if (data.size() >= 3 && (unsigned char)data[0] == 0xEF && (unsigned char)data[1] == 0xBB && (unsigned char)data[2] == 0xBF) data.erase(0, 3);
+    size_t start = 0;
+    while (start <= data.size()) {
+        size_t end = data.find('\n', start);
+        if (end == std::string::npos) end = data.size();
+        std::string line = data.substr(start, end - start);
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t')) line.pop_back();
+        size_t b = 0;
+        while (b < line.size() && (line[b] == ' ' || line[b] == '\t')) ++b;
+        line.erase(0, b);
+        if (!line.empty()) {
+            bool dup = false;
+            for (const std::string& e : out) if (_stricmp(e.c_str(), line.c_str()) == 0) { dup = true; break; }
+            if (!dup) out.push_back(line);
+        }
+        if (end == data.size()) break;
+        start = end + 1;
+    }
+    return out;
+}
+
 // ------------------------------------------------------------ instalar
 static void DoInstall() {
     std::wstring gameDir = GetText(IDC_GAMEEDIT);
@@ -512,10 +543,9 @@ static void DoInstall() {
     std::vector<int> hzs = {hz1};
     if (alt && hz2 > 0) hzs.push_back(hz2);
 
-    // reinstalacao: remove mestres e atalhos antigos criados por este instalador
-    DeleteGlob(data, L"fcsetup.master_*hz.ini");
-    DeleteGlob(desk, L"FC 27 (*Hz Limpo).lnk");
-    DeleteGlob(tools, L"Restaurar FC27 Master (*Hz).bat");
+    // reinstalar ADICIONA: nao apaga mestres, atalhos nem scripts de outras frequencias ja instaladas.
+    // So os arquivos das frequencias escolhidas nesta vez sao regravados (abaixo).
+    // Tudo so e removido quando a pessoa clica em Desinstalar.
 
     for (int hz : hzs) {
         std::wstring mp = Join(data, MasterName(hz));
@@ -548,8 +578,16 @@ static void DoInstall() {
     }
     WriteTextFile(Join(tools, L"Desinstalar FC27 Limpo.bat"), LoadResText(103), false);
 
+    // atalhos.txt: junta a lista antiga com os atalhos desta vez (sem repetir, mantendo a ordem)
+    std::vector<std::string> names = ReadShortcutList(Join(tools, L"atalhos.txt"));
+    for (int hz : hzs) {
+        std::string n = WideToUtf8(ShortcutName(hz));
+        bool dup = false;
+        for (const std::string& e : names) if (_stricmp(e.c_str(), n.c_str()) == 0) { dup = true; break; }
+        if (!dup) names.push_back(n);
+    }
     std::string lst;
-    for (int hz : hzs) lst += WideToUtf8(ShortcutName(hz)) + "\n";
+    for (const std::string& n : names) lst += n + "\n";
     WriteTextFile(Join(tools, L"atalhos.txt"), lst, false);
 
     // 4) atalhos
@@ -663,12 +701,12 @@ static void BuildUI() {
     Make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP, 210, 356, 300, 320, IDC_HZ2);
     Make(L"STATIC", L"", SS_LEFT, 28, 384, 604, 32, IDC_WARN);
 
-    Make(L"BUTTON", L"3. Instalar", BS_GROUPBOX, 14, 424, 632, 118, IDC_G3);
-    Make(L"STATIC", L"Instalar cria os atalhos \"FC 27 (...Hz Limpo)\" na \u00C1rea de Trabalho e guarda uma c\u00F3pia do seu fcsetup.ini original.", SS_LEFT, 28, 444, 604, 36, IDC_TIP);
-    HWND bi = Make(L"BUTTON", L"Instalar", BS_DEFPUSHBUTTON | WS_TABSTOP, 28, 484, 200, 44, IDC_INSTALL);
+    Make(L"BUTTON", L"3. Instalar", BS_GROUPBOX, 14, 424, 632, 136, IDC_G3);
+    Make(L"STATIC", L"Instalar cria os atalhos \"FC 27 (...Hz Limpo)\" na \u00C1rea de Trabalho e guarda uma c\u00F3pia do seu fcsetup.ini original. Rodar o instalador de novo adiciona novas frequ\u00EAncias sem apagar os atalhos que j\u00E1 existem. S\u00F3 o bot\u00E3o Desinstalar remove tudo.", SS_LEFT, 28, 444, 604, 54, IDC_TIP);
+    HWND bi = Make(L"BUTTON", L"Instalar", BS_DEFPUSHBUTTON | WS_TABSTOP, 28, 502, 200, 44, IDC_INSTALL);
     SendMessageW(bi, WM_SETFONT, (WPARAM)g_fontBold, TRUE);
-    Make(L"BUTTON", L"Desinstalar / Restaurar Original", BS_PUSHBUTTON | WS_TABSTOP, 244, 484, 260, 44, IDC_UNINSTALL);
-    Make(L"STATIC", L"", SS_LEFT, 20, 550, 620, 20, IDC_STATUS);
+    Make(L"BUTTON", L"Desinstalar / Restaurar Original", BS_PUSHBUTTON | WS_TABSTOP, 244, 502, 260, 44, IDC_UNINSTALL);
+    Make(L"STATIC", L"", SS_LEFT, 20, 568, 620, 20, IDC_STATUS);
 }
 
 static void InitData() {
@@ -752,7 +790,7 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, LPWSTR, int show) {
 
     HDC dc = GetDC(NULL); UINT dpi = GetDeviceCaps(dc, LOGPIXELSX); ReleaseDC(NULL, dc);
     g_dpi = dpi;
-    RECT r{0, 0, MulDiv(660, (int)dpi, 96), MulDiv(578, (int)dpi, 96)};
+    RECT r{0, 0, MulDiv(660, (int)dpi, 96), MulDiv(596, (int)dpi, 96)};
     DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
     AdjustWindowRectEx(&r, style, FALSE, 0);
     int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);

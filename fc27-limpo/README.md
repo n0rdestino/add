@@ -15,11 +15,9 @@ Não usa Lossless Scaling e não instala nenhum programa que fica ligado junto c
 
 ## 1. Como baixar
 
-1. Abra a página do projeto no GitHub e clique em **Releases** (lado direito): [https://github.com/n0rdestino/add/releases](https://github.com/n0rdestino/add/releases)
+1. Abra a página do projeto no GitHub e clique em **Releases** (lado direito).
 2. Na versão mais recente, clique em **EA-FC27-Limpo-Instalador.exe** para baixar.
 3. Guarde o arquivo em uma pasta fácil, como a Área de Trabalho ou Downloads.
-
-Download direto do instalador: [https://github.com/n0rdestino/add/raw/main/fc27-limpo/EA-FC27-Limpo-Instalador.exe](https://github.com/n0rdestino/add/raw/main/fc27-limpo/EA-FC27-Limpo-Instalador.exe)
 
 ## 2. A tela azul do Windows (SmartScreen)
 
@@ -41,6 +39,8 @@ O instalador não pede senha de administrador e não mexe em nada fora das pasta
 6. (Opcional) Marque **"Criar também uma 2ª opção de frequência alternativa"** se quiser um segundo atalho com outra frequência. Exemplo: principal 144 Hz e alternativa 75 Hz.
 7. Clique em **Instalar** e espere a mensagem **"Pronto! Instalação concluída."**
 
+**Quer mais de uma frequência?** Você pode rodar o instalador de novo, quantas vezes quiser, escolhendo outra frequência. Cada nova instalação **adiciona** o novo atalho e o novo arquivo mestre, **sem apagar** os atalhos e arquivos das frequências que já estavam instaladas. Se você escolher uma frequência que já existe, só o atalho e o arquivo mestre dessa frequência são atualizados. Para remover tudo, use **Desinstalar** (veja a seção 6).
+
 ## 4. O que o instalador faz
 
 Na pasta de dados do jogo, `%LOCALAPPDATA%\EA SPORTS FC 27`:
@@ -58,6 +58,7 @@ Na Área de Trabalho:
   - `Restaurar FC27 Master (<Hz>Hz).bat` — aplica o mestre manualmente, se precisar;
   - `Desinstalar FC27 Limpo.bat` — desinstala tudo;
 - cria o atalho **FC 27 (<Hz>Hz Limpo)** (e o segundo atalho, se você marcou a 2ª opção).
+- se você já tinha instalado antes, **mantém** os atalhos e arquivos mestres das outras frequências e adiciona os novos (a lista `atalhos.txt` dentro da pasta FC27 Limpo junta todos os atalhos instalados, para o desinstalador saber quais remover).
 
 ## 5. Como jogar
 
@@ -96,7 +97,7 @@ rc resources.rc
 cl /O2 /MT /EHsc /utf-8 /DUNICODE /D_UNICODE main.cpp resources.res /Fe..\EA-FC27-Limpo-Instalador.exe /link /SUBSYSTEM:WINDOWS comctl32.lib shell32.lib ole32.lib shlwapi.lib uuid.lib advapi32.lib gdi32.lib user32.lib
 ```
 
-**No GitHub:** o arquivo `.github/workflows/fc27-limpo-release.yml` compila o `.exe` automaticamente no Windows sempre que uma tag `v*` for enviada, e anexa o `.exe` na Release.
+**No GitHub:** o arquivo `.github/workflows/build-release.yml` compila o `.exe` automaticamente no Windows sempre que uma tag `v*` for enviada, e anexa o `.exe` na Release.
 
 O programa é feito em C++ puro com a interface nativa do Windows (Win32). Não precisa instalar .NET nem nenhuma outra coisa.
 
