@@ -1,0 +1,35 @@
+#include <winver.h>
+#define RT_MANIFEST_ID 24
+1 RT_MANIFEST_ID "app.manifest"
+101 RCDATA "../scripts/Launch-FC27.ps1"
+102 RCDATA "../scripts/Restaurar FC27 Master (Hz).bat"
+103 RCDATA "../scripts/Desinstalar FC27 Limpo.bat"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "041604b0"
+    BEGIN
+      VALUE "CompanyName", "EA FC 27 Limpo (projeto da comunidade)"
+      VALUE "FileDescription", "Instalador EA FC 27 Limpo"
+      VALUE "FileVersion", "1.0.0"
+      VALUE "InternalName", "EA-FC27-Limpo-Instalador"
+      VALUE "LegalCopyright", "Licenca MIT"
+      VALUE "OriginalFilename", "EA-FC27-Limpo-Instalador.exe"
+      VALUE "ProductName", "EA FC 27 Limpo"
+      VALUE "ProductVersion", "1.0.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x416, 1200
+  END
+END
